@@ -1,4 +1,8 @@
 {
-  "naam": { "message": "Gameprijs: cheapest games in the Netherlands" },
-  "omschrijving": { "message": "See on Steam where a game is cheapest in the Netherlands, checkout fees included. Search for any game as well." }
+  "naam": {
+    "message": "Gameprijs.nl – game prices at checkout"
+  },
+  "omschrijving": {
+    "message": "Compare Dutch checkout prices on 13 stores and platforms. Check fees and price history. No affiliate links."
+  }
 }

@@ -1,10 +1,36 @@
-// Asks Gameprijs.nl for the prices of one game on behalf of steam.js. In Firefox a page of Steam does not let steam.js ask that itself.
-'use strict';
-chrome.runtime.onMessage.addListener((message, _sender, reply) => {
-  const app = String(message?.app ?? '');
-  if (!/^\d+$/.test(app)) return false;
-  fetch(`https://gameprijs.nl/api/v1/games/steam-${app}.json`, { credentials: 'omit', signal: AbortSignal.timeout(15000) })
-    .then(async (answer) => reply({ status: answer.status, responseText: await answer.text() }))
-    .catch(() => reply({ status: 0 }));
-  return true; // the answer comes later
+"use strict";
+// CORS requests originate here so that the shop's URL never becomes a Referer.
+const recent = new Map();
+async function request(path) {
+  const prior = recent.get(path);
+  if (prior?.until > Date.now()) return prior.value;
+  const response = await fetch("https://gameprijs.nl/api/v1/" + path, {
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    redirect: "error",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) return null;
+  const body = await response.json();
+  if (recent.size > 49) recent.delete(recent.keys().next().value);
+  recent.set(path, { value: body, until: Date.now() + 300000 });
+  return body;
+}
+
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (sender.id !== chrome.runtime.id || sender.frameId !== 0) return false;
+  const { slug, query } = message || {};
+  let endpoint;
+  if (typeof slug === "string" && /^[a-z0-9-]{1,140}$/.test(slug)) {
+    endpoint = "games/" + slug + ".json";
+  } else if (
+    typeof query === "string" &&
+    query.length >= 2 &&
+    query.length <= 90 &&
+    !/[@<>\r\n]/.test(query)
+  ) {
+    endpoint = "search.json?limit=12&q=" + encodeURIComponent(query);
+  } else return false;
+  request(endpoint).then(reply, () => reply(null));
+  return true;
 });
