@@ -42,9 +42,54 @@
     ["PS4", /\b(?:playstation\s*4|ps4)\b/i],
     ["Switch 2", /\b(?:nintendo\s+)?switch\s*2\b/i],
     ["Switch", /\b(?:nintendo\s+)?switch\b/i],
-    ["Xbox", /\bxbox(?:\s+(?:one|series\s*[xs]?(?:\s*\/\s*s)?))?\b/i],
+    ["Xbox", /\bxbox(?:\s+(?:one|series(?:\s*[xs](?:\s*[|/]\s*[xs])?)?))?\b/i],
     ["PC", /\b(?:pc|steam|windows)\b/i],
   ];
+
+  // Search gives the family name. Detail and offer labels can be generation-specific.
+  // Never infer that an Xbox One title also works on Series or vice versa.
+  function xboxSystems(value) {
+    switch (norm(value)) {
+      case "xbox":
+      case "xbox live":
+        return 0;
+      case "xbox one":
+        return 1;
+      case "xbox series":
+      case "xbox series x":
+      case "xbox series s":
+      case "xbox series x s":
+        return 2;
+      case "xbox one xbox series x s":
+      case "xbox one en xbox series x s":
+      case "xbox one and xbox series x s":
+        return 3;
+      default:
+        return -1;
+    }
+  }
+
+  function covers(systems, wanted) {
+    return systems >= 0 && (!wanted || (systems & wanted) === wanted);
+  }
+
+  function compatibleActivation(game, input, offer) {
+    if (input.platform !== "Xbox") return true;
+    const listed = xboxSystems(game.platform);
+    const activation = xboxSystems(offer.activation);
+    return (
+      covers(activation, input.xbox) &&
+      (!listed || !activation || (listed & activation) !== 0)
+    );
+  }
+
+  function sameProduct(game, input, search) {
+    if (norm(game.title) !== norm(input.query)) return false;
+    if (input.platform !== "Xbox")
+      return norm(game.platform) === norm(input.platform);
+    const systems = xboxSystems(game.platform);
+    return (search && systems === 0) || covers(systems, input.xbox);
+  }
 
   function product() {
     if (host === "store.steampowered.com") {
@@ -105,7 +150,14 @@
       found.splice(1, 1);
     if (found.length !== 1) return;
     const [platform, pattern] = found[0];
+    let xbox = 0;
+    if (platform === "Xbox") {
+      if (/\bxbox\s*(?:360|original|classic)\b/i.test(context)) return;
+      if (/\bxbox\s+one\b/i.test(context)) xbox |= 1;
+      if (/\bxbox\s+series\b/i.test(context)) xbox |= 2;
+    }
     const query = raw
+      .replace(/\bxbox one\s*(?:en|and|[&,/+])\s*(?=xbox\s+series)/i, "")
       .replace(pattern, " ")
       .replace(
         /\b(steam|global|europe|eu|cd key|key|downloadcode|digitaal|standard edition|digital code|digital download)\b/gi,
@@ -116,10 +168,10 @@
       .replace(/\s+/g, " ")
       .trim();
     if (query.length < 2 || query.length > 90) return;
-    return { query, platform };
+    return { query, platform, xbox };
   }
 
-  function draw(game) {
+  function draw(game, input) {
     if (
       game?.is_free ||
       !/^[a-z0-9-]{1,140}$/.test(game?.slug || "") ||
@@ -128,18 +180,27 @@
       return;
     const offers = (game.offers || []).filter(
       (o) =>
-        o.stock_confirmed !== false &&
+        o?.stock_confirmed === true &&
+        typeof o.store === "string" &&
+        o.store.trim() &&
+        compatibleActivation(game, input, o) &&
         Number.isFinite(o.checkout_eur) &&
         (store !== "Steam" || o.activation === "Steam") &&
         o.checkout_eur > 0 &&
         !/gocdkeys?|gcdk|allkeyshop|keyradar/i.test(o.checkout_code || "") &&
-        (!o.edition || /^(standaard|standard)$/i.test(o.edition)),
+        /^(standaard|standard)$/i.test(o.edition),
     );
-    const best =
-      offers
-        .filter((o) => /ideal|wero/i.test(o.checkout_method || ""))
-        .sort((a, b) => a.checkout_eur - b.checkout_eur)[0] ||
-      offers.sort((a, b) => a.checkout_eur - b.checkout_eur)[0];
+    // A lower confirmed checkout total wins regardless of payment method.
+    // On equal totals, prefer a non-estimated price and then iDEAL/Wero.
+    const preferred = (o) =>
+      Number(/ideal|wero/i.test(o.checkout_method || ""));
+    offers.sort(
+      (a, b) =>
+        a.checkout_eur - b.checkout_eur ||
+        Number(!!a.checkout_estimated) - Number(!!b.checkout_estimated) ||
+        preferred(b) - preferred(a),
+    );
+    const best = offers[0];
     if (!best) return;
     const own =
       store &&
@@ -270,10 +331,8 @@
     let slug = input.slug;
     if (!slug) {
       const results = await ask({ query: input.query });
-      const matches = results?.games?.filter(
-        (g) =>
-          norm(g.title) === norm(input.query) &&
-          norm(g.platform) === norm(input.platform),
+      const matches = results?.games?.filter((g) =>
+        sameProduct(g, input, true),
       );
       if (matches?.length !== 1) return;
       slug = matches[0].slug;
@@ -283,11 +342,9 @@
       game &&
       id === token &&
       current === location.pathname &&
-      (!input.query ||
-        (norm(game.title) === norm(input.query) &&
-          norm(game.platform) === norm(input.platform)))
+      (!input.query || (game.slug === slug && sameProduct(game, input, false)))
     )
-      draw(game);
+      draw(game, input);
   }
   const run = () => {
     if (!document.hidden) check().catch(() => {});

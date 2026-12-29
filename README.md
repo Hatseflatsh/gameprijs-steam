@@ -4,7 +4,7 @@ Open een productpagina bij Steam, bol, Coolblue, MediaMarkt, Amazon, Nedgame, Pl
 
 ## Wanneer verschijnt de balk?
 
-Op Steam gebruiken we het appnummer. Bij de overige winkels zoeken we alleen met een herkenbare game en platform op een productpagina. Alleen één exacte titel- en platformmatch komt in aanmerking. We slaan bundels, onduidelijke edities en gratis games over. De voorkeur gaat uit naar een berekend totaal met iDEAL of Wero. Anders staat de werkelijke betaalmethode erbij als die bekend is. Een prijsverschil vereist dezelfde editie en activering in de API.
+Op Steam gebruiken we het appnummer. Bij de overige winkels zoeken we alleen met een herkenbare game en platform op een productpagina. Alleen één exacte titel- en platformmatch komt in aanmerking. We slaan bundels, onduidelijke edities en gratis games over. We kiezen het laagste kassabedrag onder aanbiedingen met bevestigde voorraad en standaardeditie. Bij een gelijke prijs gaat een exact bedrag voor een schatting en vervolgens krijgt iDEAL of Wero de voorkeur. De balk noemt de betaalmethode als die bekend is. Bij Xbox controleren we de gevraagde generatie op de game én de activering. Een aanbod zonder bevestigde generatie vervalt bij een specifieke vraag naar Xbox One of Xbox Series. Een prijsverschil vereist dezelfde editie en activering in de API.
 
 De 30-Dagen Kortings- & Prijshistorie Checker is een neutrale link. Een gemeten eerder minimum verschijnt pas als voor de betreffende aanbieding 30 volledige dagen beschikbaar zijn. Een juridisch oordeel is aan de toezichthouder of rechter.
 
@@ -20,8 +20,9 @@ Gebruik Node.js 22+, zip en unzip. Bouw met `node maak-extensie.mjs`. Pak het ju
 npm install --no-save playwright web-ext
 npx playwright install chromium
 node proef-extensie.mjs
+node --test proef-xbox.mjs
 tmp=$(mktemp -d)
-unzip -q uit/gameprijs-firefox-2.0.0.zip -d "$tmp"
+unzip -q uit/gameprijs-firefox-2.0.1.zip -d "$tmp"
 npx web-ext lint --source-dir "$tmp" --warnings-as-errors
 ```
 
