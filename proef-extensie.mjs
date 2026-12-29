@@ -1,11 +1,11 @@
-// Loads the extension in Chromium and checks both parts on real pages.   node proef-extensie.mjs [map voor beelden]
+// Loads the extension in Chromium and checks both parts on real pages.   node proef-extensie.mjs [map voor beelden] [map van de extensie]
 import { createRequire } from 'node:module';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const require = createRequire(process.env.PLAYWRIGHT_FROM || import.meta.url);
 const { chromium } = require('playwright');
-const dir = new URL('./extensie', import.meta.url).pathname, out = process.argv[2] || '';
+const dir = process.argv[3] || new URL('./extensie', import.meta.url).pathname, out = process.argv[2] || '';
 const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'gp-')), {
   executablePath: process.env.CHROME || undefined, headless: false, locale: 'nl-NL', viewport: { width: 1280, height: 800 },
   args: ['--headless=new', '--no-sandbox', '--lang=nl', `--disable-extensions-except=${dir}`, `--load-extension=${dir}`],
