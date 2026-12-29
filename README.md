@@ -1,46 +1,30 @@
-# Gameprijs op Steam
+# Gameprijs.nl voor dertien winkels
 
-Zie op de winkelpagina van een game op Steam meteen waar die game in Nederland het goedkoopst is, met de kosten aan de kassa erbij.
+Open een productpagina bij Steam, bol, Coolblue, MediaMarkt, Amazon, Nedgame, PlayStation, Nintendo, Eneba, Kinguin, G2A, Instant Gaming of Loaded. De balk toont een Nederlandse kassaprijs, ook op Belgische of andere toegestane winkelsites. De zoekknop werkt op alle tabbladen. Als de prijs is geschat staat er ±. Controleer altijd de regio, activering en uiteindelijke winkelprijs.
 
-![De prijzen van Gameprijs.nl boven de koopknop van Steam](voorbeeld.png)
+## Wanneer verschijnt de balk?
 
-Bij keyshops staat vaak een lage prijs en komen er bij het afrekenen kosten bij. [Gameprijs.nl](https://gameprijs.nl) meet die kosten en vergelijkt wat je echt betaalt, naast de prijs van Steam en andere officiële winkels. Dit script zet die vergelijking op Steam zelf.
+Op Steam gebruiken we het appnummer. Bij de overige winkels zoeken we alleen met een herkenbare game en platform op een productpagina. Alleen één exacte titel- en platformmatch komt in aanmerking. We slaan bundels, onduidelijke edities en gratis games over. De voorkeur gaat uit naar een berekend totaal met iDEAL of Wero. Anders staat de werkelijke betaalmethode erbij als die bekend is. Een prijsverschil vereist dezelfde editie en activering in de API.
 
-## Installeren
+De 30-Dagen Kortings- & Prijshistorie Checker is een neutrale link. Een gemeten eerder minimum verschijnt pas als voor de betreffende aanbieding 30 volledige dagen beschikbaar zijn. Een juridisch oordeel is aan de toezichthouder of rechter.
 
-1. Zet een scriptbeheerder in je browser, bijvoorbeeld [Violentmonkey](https://violentmonkey.github.io/) of [Tampermonkey](https://www.tampermonkey.net/).
-2. Open [gameprijs-op-steam.user.js](https://github.com/Hatseflatsh/gameprijs-steam/raw/main/gameprijs-op-steam.user.js) en kies *Installeren*.
-3. Open een game op [store.steampowered.com](https://store.steampowered.com/). De prijzen staan boven de koopknop.
+## Privacy en toestemming
 
-## Als extensie
+Het pakket leest lokaal productinformatie op de vermelde winkelhosts. Het stuurt het Steam-appnummer, of de titel en daarna de gamecode, naar de [open API](https://gameprijs.nl/developers). Zo verwerkt Gameprijs.nl welke games je bekijkt. De zoekfunctie verstuurt de ingevoerde term. De server ziet bij een verzoek je IP-adres. Geen verzending van winkel-URL, bestelgegevens, accountgegevens of cookies. Geen analysecode, advertenties of affiliate-links. Prijzen worden tot vijf minuten in werkgeheugen bewaard. Je kunt toegang in je browser beperken of de extensie verwijderen. Zie het [privacybeleid](https://gameprijs.nl/privacy-policy).
 
-In de map `extensie` staat hetzelfde als browserextensie voor Edge, Chrome en Firefox, met een zoekvenster voor alle games erbij. Zelf proberen:
+## Lokale controle en packaging
 
-- Edge en Chrome: open `chrome://extensions`, zet de ontwikkelaarsmodus aan, kies *Uitgepakte extensie laden* en wijs de map `extensie` aan.
-- Firefox: open `about:debugging#/runtime/this-firefox`, kies *Tijdelijke add-on laden* en wijs `extensie/manifest.json` aan.
+Gebruik Node.js 22+, zip en unzip. Bouw met `node maak-extensie.mjs`. Pak het juiste bestand uit `uit/` uit in een lege map en laad die bij de extensies van je browser. Voor Firefox kan dat als tijdelijke add-on via `about:debugging#/runtime/this-firefox`. Voor Safari is de ZIP invoer voor Apples converter en ondertekening. De bestanden zijn ongetekend. Er is niets bij een winkel ingediend.
 
-## Wat het script doet en niet doet
-
-- Het haalt het nummer van de game uit het adres van de pagina en vraagt bij Gameprijs.nl de prijzen van die game op. In het zoekvenster van de extensie gaat ook mee wat je intypt. Meer wordt er niet verstuurd: geen naam, geen Steam-account en geen andere pagina's.
-- De links gaan naar Gameprijs.nl. Daar staan geen advertenties en geen affiliatelinks.
-- Een prijs met ± is geschat uit onze eigen [kassatests](https://gameprijs.nl/kassatest). Controleer de eindprijs bij de winkel.
-- Kent Gameprijs.nl een game niet, of is hij gratis, dan zie je niets extra's.
-
-## In English
-
-A user script that shows, on the Steam store page of a game, where that game is cheapest in the Netherlands right now, with the fees at the checkout included. Install a script manager such as Violentmonkey, then open [gameprijs-op-steam.user.js](https://github.com/Hatseflatsh/gameprijs-steam/raw/main/gameprijs-op-steam.user.js). It sends only the app id of the game to Gameprijs.nl. The text is in English when your browser is not set to Dutch.
-
-The prices come from the open data of Gameprijs.nl. You can use them too: [free game price API for the Netherlands](https://gameprijs.nl/developers).
-
-## Testen
-
-```bash
-npm install playwright
-node proef.mjs
+```sh
+npm install --no-save playwright web-ext
+npx playwright install chromium
+node proef-extensie.mjs
+tmp=$(mktemp -d)
+unzip -q uit/gameprijs-firefox-2.0.0.zip -d "$tmp"
+npx web-ext lint --source-dir "$tmp" --warnings-as-errors
 ```
 
-De proef opent echte pagina's op Steam en kijkt of de prijzen verschijnen.
+De Chromium-proef gebruikt lokaal onderschepte winkelpagina's en fictieve prijzen. Een live Firefox-proef is optioneel met selenium-webdriver en geckodriver. Het aparte [Steam-userscript](gameprijs-op-steam.user.js) blijft als oudere versie beschikbaar. De vijf ZIP-bestanden gebruiken de nieuwe extensiecode.
 
-`node maak-extensie.mjs` maakt `extensie/steam.js` opnieuw uit het script en maakt in `uit/` twee pakketten: één voor Edge en Chrome en één voor Firefox. `node proef-extensie.mjs` laadt de extensie in Chromium en probeert beide onderdelen, `node proef-firefox.mjs` doet dat met het pakket voor Firefox.
-
-MIT-licentie. Gameprijs.nl is een site van Linktool B.V. en hoort niet bij Valve of Steam.
+MIT · Linktool B.V. · Bron [Gameprijs.nl](https://gameprijs.nl), prijsgegevens CC BY 4.0.

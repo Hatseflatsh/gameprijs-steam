@@ -13,12 +13,12 @@ if (!NL) {
   document.querySelector('#gratis h2').textContent = 'Free today';
 }
 const euro = (n) => '€ ' + Number(n).toFixed(2).replace('.', NL ? ',' : '.');
-const ask = (path) => fetch(SITE + path, { credentials: 'omit', signal: AbortSignal.timeout(12000) }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+const ask = (path) => fetch(SITE + path, { credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal: AbortSignal.timeout(12000) }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
 
 /** One line that opens a page in a new tab: name and price above, details below. */
 function line(href, name, price, left, right) {
   const li = document.createElement('li'), a = document.createElement('a');
-  a.href = href; a.target = '_blank'; a.rel = 'noopener';
+  a.href = /^https:\/\/gameprijs\.nl\//.test(href) ? href : SITE + '/gratis-games'; a.target = '_blank'; a.rel = 'noopener';
   for (const [tag, cls, text] of [['b', '', name], ['span', 'prijs', price], ['span', '', left], ['span', 'winkel', right]]) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -47,7 +47,7 @@ ask('/api/v1/gratis-games.json').then(({ free_now = [] }) => {
   const list = free_now.filter((g) => g.title && g.claim_url);
   if (!list.length || last) return;
   const day = (iso) => (iso ? `${T.until} ${new Date(iso).toLocaleString(NL ? 'nl-NL' : 'en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}` : '');
-  document.querySelector('#gratis ul').replaceChildren(...list.map((g) => line(g.claim_url, g.title, euro(0), g.store, day(g.free_until))));
+  document.querySelector('#gratis ul').replaceChildren(...list.map((g) => line(g.page || SITE + '/gratis-games', g.title, euro(0), g.store, day(g.free_until))));
   $('gratis').hidden = false;
 }).catch(() => {});
 $('naam').focus();

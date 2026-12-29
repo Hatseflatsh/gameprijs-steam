@@ -1,40 +1,137 @@
-// Loads the extension in Chromium and checks both parts on real pages.   node proef-extensie.mjs [map voor beelden] [map van de extensie]
-import { createRequire } from 'node:module';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-const require = createRequire(process.env.PLAYWRIGHT_FROM || import.meta.url);
-const { chromium } = require('playwright');
-const dir = process.argv[3] || new URL('./extensie', import.meta.url).pathname, out = process.argv[2] || '';
-const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'gp-')), {
-  executablePath: process.env.CHROME || undefined, headless: false, locale: 'nl-NL', viewport: { width: 1280, height: 800 },
-  args: ['--headless=new', '--no-sandbox', '--lang=nl', `--disable-extensions-except=${dir}`, `--load-extension=${dir}`],
+import { chromium } from "playwright";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+const manifest = JSON.parse(
+  readFileSync(new URL("./extensie/manifest.json", import.meta.url)),
+);
+assert.equal(manifest.content_scripts[0].matches.length, 36);
+assert.ok(
+  manifest.content_scripts[0].matches.every((rule) =>
+    /^https:\/\/[a-z0-9.-]+\//.test(rule),
+  ),
+);
+assert.deepEqual(manifest.permissions, []);
+assert.equal(manifest.host_permissions, undefined);
+const temp = mkdtempSync(join(tmpdir(), "gp-e2e-"));
+const dir = join(temp, "extensie");
+execFileSync("unzip", [
+  "-q",
+  "uit/gameprijs-chrome-" + manifest.version + ".zip",
+  "-d",
+  dir,
+]);
+const context = await chromium.launchPersistentContext(join(temp, "profile"), {
+  executablePath: process.env.CHROME || undefined,
+  channel: "chromium",
+  headless: true,
+  locale: "nl-NL",
+  viewport: { width: 390, height: 844 },
+  args: ["--disable-extensions-except=" + dir, "--load-extension=" + dir],
 });
-let wrong = 0;
-const check = (good, what) => { if (!good) wrong++; console.log(good ? 'goed' : 'FOUT', what); };
-await context.addCookies([{ name: 'birthtime', value: '631148401', domain: 'store.steampowered.com', path: '/' }, { name: 'wants_mature_content', value: '1', domain: 'store.steampowered.com', path: '/' }, { name: 'cookieSettings', value: encodeURIComponent('{"version":1,"preference_state":2}'), domain: 'store.steampowered.com', path: '/', secure: true }]);
-const steam = await context.newPage();
-await steam.goto('https://store.steampowered.com/app/1086940/?cc=nl&l=dutch', { waitUntil: 'domcontentloaded', timeout: 60000 });
-const box = steam.locator('#gameprijs-op-steam');
-await box.waitFor({ timeout: 20000 }).catch(() => {});
-const text = (await box.count()) ? await box.innerText() : '';
-check(/Nederland|Netherlands/.test(text) && /Gameprijs\.nl/.test(text), 'prijzen op Steam: ' + JSON.stringify(text.slice(0, 160)));
-if (out) { await box.scrollIntoViewIfNeeded(); await steam.evaluate(() => window.scrollBy(0, 260)); await steam.waitForTimeout(800); await steam.screenshot({ path: `${out}/winkel-1.png` }); }
-const manage = await context.newPage();
-await manage.goto('chrome://extensions/');
-const id = await manage.evaluate(() => new Promise((done) => chrome.developerPrivate.getExtensionsInfo({}, (all) => done(all.find((x) => /Gameprijs/.test(x.name))?.id))));
-check(!!id, 'extensie geladen: ' + id);
-const popup = await context.newPage();
-await popup.setViewportSize({ width: 360, height: 620 });
-const faults = []; popup.on('pageerror', (e) => faults.push(e.message)); popup.on('console', (m) => m.type() === 'error' && faults.push(m.text()));
-await popup.goto(`chrome-extension://${id}/zoek.html`); await popup.waitForTimeout(2500);
-if (out) await popup.screenshot({ path: `${out}/zoek-1.png` });
-await popup.fill('#naam', 'gta 6'); await popup.keyboard.press('Enter'); await popup.waitForTimeout(3000);
-const rows = await popup.locator('#lijst li').allInnerTexts();
-check(rows.length > 0 && rows.some((r) => /€/.test(r)), 'zoeken: ' + JSON.stringify(rows.slice(0, 3)));
-if (out) await popup.screenshot({ path: `${out}/zoek-2.png` });
-await popup.fill('#naam', 'zzqqxx'); await popup.keyboard.press('Enter'); await popup.waitForTimeout(2000);
-check((await popup.locator('#melding').innerText()).length > 5, 'niets gevonden: ' + await popup.locator('#melding').innerText());
-check(!faults.length, 'geen fouten ' + faults.join(' | '));
-await context.close();
-process.exit(wrong ? 1 : 0);
+const calls = [];
+const errors = [];
+let heading = "Elden Ring (PC)";
+const offer = {
+  price_eur: 24,
+  checkout_eur: 26,
+  edition: "Standaard",
+  activation: "Steam",
+  checked_at: "2026-12-29T15:00:00Z",
+  checkout_method: "iDEAL",
+};
+const game = {
+  title: "Elden Ring",
+  platform: "PC",
+  slug: "elden-ring",
+  checkout_country: "NL",
+  offers: [
+    { ...offer, store: "Eneba", prior_30d_low_eur: 23, prior_30d_days: 30 },
+    { ...offer, store: "Steam", checkout_eur: 30 },
+    { ...offer, store: "Andere Winkel", checkout_eur: 20.55 },
+    { ...offer, store: "Negeer", checkout_eur: 1, stock_confirmed: false },
+  ],
+};
+try {
+  await context.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.protocol !== "https:") return route.continue();
+    if (url.hostname === "gameprijs.nl") {
+      calls.push(url.href);
+      assert.equal(route.request().headers().cookie, undefined);
+      assert.equal(route.request().headers().referer, undefined);
+      const data = url.pathname.includes("search.json")
+        ? { games: [game] }
+        : url.pathname.includes("gratis-games")
+          ? { free_now: [] }
+          : game;
+      return route.fulfill({
+        json: data,
+        headers: { "access-control-allow-origin": "*" },
+      });
+    }
+    return route.fulfill({
+      contentType: "text/html",
+      body:
+        '<!doctype html><meta charset="utf-8"><h1>' +
+        heading +
+        '</h1><div id="game_area_purchase">Winkel</div>',
+    });
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  page.on("pageerror", (err) => errors.push(err.message));
+  for (const url of [
+    "https://store.steampowered.com/app/1234/",
+    "https://www.eneba.com/nl/game/pc-test",
+    "https://www.bol.com/nl/nl/p/elden-ring/5678",
+    "https://www.amazon.com.be/dp/123456",
+  ]) {
+    await page.goto(url);
+    const bar = page.locator("#gameprijs-balk section");
+    const text = await bar.innerText();
+    assert.match(text, /20,55 incl. iDEAL/);
+    assert.match(text, /0% affiliate/);
+    if (url.includes("eneba")) {
+      assert.match(text, /2,00 extra/);
+      assert.match(text, /5,45 goedkoper/);
+      assert.match(text, /23,00/);
+      if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
+    }
+    assert.equal(await bar.count(), 1);
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+      false,
+    );
+    await bar.getByRole("button").click();
+    assert.equal(await bar.count(), 0);
+  }
+  const before = calls.length;
+  heading = "Persoonlijke gegevens";
+  await page.goto("https://www.amazon.nl/account/overview");
+  await page.waitForTimeout(100);
+  assert.equal(calls.length, before);
+  assert.equal(await page.locator("#gameprijs-balk").count(), 0);
+  const background = context.serviceWorkers()[0];
+  assert.ok(background);
+  await page.goto(
+    "chrome-extension://" + new URL(background.url()).hostname + "/zoek.html",
+  );
+  await page.fill("#naam", "elden ring");
+  await page.keyboard.press("Enter");
+  await page.locator("#lijst li").waitFor();
+  assert.equal(errors.length, 0);
+  assert.ok(calls.some((url) => url.includes("steam-1234.json")));
+  console.log(
+    "Chromium OK: Steam, Eneba, bol, Amazon.be, account, popup, 390 px, " +
+      calls.length +
+      " lokale API-verzoeken",
+  );
+} finally {
+  await context.close();
+  rmSync(temp, { recursive: true, force: true });
+}

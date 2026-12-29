@@ -21,7 +21,7 @@ const service = new firefox.ServiceBuilder(process.env.GECKODRIVER || undefined)
 const driver = await new Builder().forBrowser('firefox').setFirefoxOptions(options).setFirefoxService(service).build();
 let wrong = 0;
 const check = (good, what) => { if (!good) wrong++; console.log(good ? 'goed' : 'FOUT', what); };
-const text = async (css) => { const found = await driver.findElements(By.css(css)); return found.length ? found[0].getText() : ''; };
+const text = async (css) => { if(css==='#gameprijs-balk') return driver.executeScript("return document.querySelector('#gameprijs-balk')?.shadowRoot?.querySelector('section')?.textContent || ''"); const found = await driver.findElements(By.css(css)); return found.length ? found[0].getText() : ''; };
 const photo = async (name) => out && writeFileSync(`${out}/${name}.png`, await driver.takeScreenshot(), 'base64');
 /** Waits until a part of the page holds what we look for, twenty seconds at most. */
 async function wait(css, want) {
@@ -30,7 +30,7 @@ async function wait(css, want) {
 }
 try {
   await driver.manage().window().setRect({ width: 1280, height: 900 });
-  await driver.installAddon(here(`./uit/gameprijs-firefox-${version}.zip`), true);
+  await driver.installAddon(here('./uit/gameprijs-firefox-'+version+'.zip'), true);
   await driver.get(`moz-extension://${HOST}/zoek.html`);
   check(/€/.test(await wait('#gratis', /€/)), 'gratis games: ' + JSON.stringify(await text('#gratis')));
   await photo('firefox-zoek-1');
@@ -41,11 +41,11 @@ try {
   for (const cookie of [{ name: 'birthtime', value: '631148401' }, { name: 'wants_mature_content', value: '1' }]) await driver.manage().addCookie(cookie);
   for (const app of ['1086940', '1245620', '1174180']) {
     await driver.get(`https://store.steampowered.com/app/${app}/?cc=nl&l=dutch`);
-    const seen = await wait('#gameprijs-op-steam', /€/);
-    check(/Nederland/.test(seen) && /Gameprijs\.nl/.test(seen), `Steam ${app}: ` + JSON.stringify(seen.slice(0, 160)));
-    if (app === '1086940' && seen) { await driver.executeScript(`document.getElementById('gameprijs-op-steam').scrollIntoView({ block: 'center' })`); await driver.sleep(800); await photo('firefox-steam'); }
+    const seen = await wait('#gameprijs-balk', /€/);
+    check(/NL/.test(seen) && /Gameprijs\.nl/.test(seen), `Steam ${app}: ` + JSON.stringify(seen.slice(0, 160)));
+    if (app === '1086940' && seen) { await driver.executeScript(`document.getElementById('gameprijs-balk').scrollIntoView({ block: 'center' })`); await driver.sleep(800); await photo('firefox-steam'); }
   }
   await driver.get('https://store.steampowered.com/app/730/?cc=nl&l=dutch'); await driver.sleep(4000);
-  check(!(await text('#gameprijs-op-steam')), 'niets extra bij een gratis game');
+  check(!(await text('#gameprijs-balk')), 'niets extra bij een gratis game');
 } finally { await driver.quit(); }
 process.exit(wrong ? 1 : 0);
