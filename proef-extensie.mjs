@@ -36,6 +36,7 @@ const errors = [];
 let heading = "Elden Ring (PC)";
 const offer = {
   price_eur: 24,
+  stock_confirmed: true,
   checkout_eur: 26,
   edition: "Standaard",
   activation: "Steam",
@@ -54,6 +55,28 @@ const game = {
     { ...offer, store: "Negeer", checkout_eur: 1, stock_confirmed: false },
   ],
 };
+const xbox = {
+  ...game,
+  slug: "elden-ring-xbox",
+  platform: "Xbox One en Xbox Series X|S",
+  offers: [
+    {
+      ...offer,
+      store: "Driffle",
+      activation: "Xbox Live",
+      checkout_method: "kaart of Wero",
+      checkout_eur: 59.61,
+      checkout_estimated: true,
+    },
+    {
+      ...offer,
+      store: "Microsoft Store",
+      activation: "Xbox One en Xbox Series X|S",
+      checkout_method: null,
+      checkout_eur: 38.99,
+    },
+  ],
+};
 try {
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
@@ -63,10 +86,12 @@ try {
       assert.equal(route.request().headers().cookie, undefined);
       assert.equal(route.request().headers().referer, undefined);
       const data = url.pathname.includes("search.json")
-        ? { games: [game] }
-        : url.pathname.includes("gratis-games")
-          ? { free_now: [] }
-          : game;
+        ? { games: [game, { ...xbox, platform: "Xbox" }] }
+        : url.pathname.endsWith("/elden-ring-xbox.json")
+          ? xbox
+          : url.pathname.includes("gratis-games")
+            ? { free_now: [] }
+            : game;
       return route.fulfill({
         json: data,
         headers: { "access-control-allow-origin": "*" },
@@ -110,6 +135,15 @@ try {
     await bar.getByRole("button").click();
     assert.equal(await bar.count(), 0);
   }
+  heading = "Elden Ring (Xbox Series X|S)";
+  await page.goto("https://www.bol.com/nl/nl/p/elden-ring-xbox/7890");
+  const xboxBar = page.locator("#gameprijs-balk section");
+  assert.match(await xboxBar.innerText(), /38,99[\s\S]*Microsoft Store/);
+  assert.doesNotMatch(await xboxBar.innerText(), /59,61|Wero|iDEAL/);
+  assert.equal(
+    await xboxBar.locator("a").first().getAttribute("href"),
+    "https://gameprijs.nl/game/elden-ring-xbox",
+  );
   const before = calls.length;
   heading = "Persoonlijke gegevens";
   await page.goto("https://www.amazon.nl/account/overview");
@@ -123,11 +157,11 @@ try {
   );
   await page.fill("#naam", "elden ring");
   await page.keyboard.press("Enter");
-  await page.locator("#lijst li").waitFor();
+  await page.locator("#lijst li").first().waitFor();
   assert.equal(errors.length, 0);
   assert.ok(calls.some((url) => url.includes("steam-1234.json")));
   console.log(
-    "Chromium OK: Steam, Eneba, bol, Amazon.be, account, popup, 390 px, " +
+    "Chromium OK: Steam, Eneba, bol (PC + Xbox), Amazon.be, account, popup, 390 px, " +
       calls.length +
       " lokale API-verzoeken",
   );

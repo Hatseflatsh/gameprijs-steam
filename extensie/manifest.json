@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_naam__",
   "short_name": "Gameprijs",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "__MSG_omschrijving__",
   "default_locale": "nl",
   "homepage_url": "https://gameprijs.nl/",
