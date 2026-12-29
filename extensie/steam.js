@@ -1,8 +1,6 @@
 // Made from gameprijs-op-steam.user.js by maak-extensie.mjs. Change that file, not this one.
-const GM_xmlhttpRequest = ({ url, timeout, onload, onerror, ontimeout }) => {
-  fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(timeout) })
-    .then(async (answer) => onload({ status: answer.status, responseText: await answer.text() }))
-    .catch((error) => (error.name === 'TimeoutError' ? ontimeout() : onerror(error)));
+const GM_xmlhttpRequest = ({ url, onload, onerror }) => {
+  chrome.runtime.sendMessage({ app: url.match(/steam-(\d+)\.json$/)[1] }).then((answer) => (answer?.status ? onload(answer) : onerror()), onerror);
 };
 
 /*

@@ -14,11 +14,14 @@ Bij keyshops staat vaak een lage prijs en komen er bij het afrekenen kosten bij.
 
 ## Als extensie
 
-In de map `extensie` staat hetzelfde als browserextensie voor Chrome, Edge en Firefox, met een zoekvenster voor alle games erbij. Zelf proberen: open `chrome://extensions`, zet de ontwikkelaarsmodus aan, kies *Uitgepakte extensie laden* en wijs de map `extensie` aan.
+In de map `extensie` staat hetzelfde als browserextensie voor Edge, Chrome en Firefox, met een zoekvenster voor alle games erbij. Zelf proberen:
+
+- Edge en Chrome: open `chrome://extensions`, zet de ontwikkelaarsmodus aan, kies *Uitgepakte extensie laden* en wijs de map `extensie` aan.
+- Firefox: open `about:debugging#/runtime/this-firefox`, kies *Tijdelijke add-on laden* en wijs `extensie/manifest.json` aan.
 
 ## Wat het script doet en niet doet
 
-- Het haalt het nummer van de game uit het adres van de pagina en vraagt bij Gameprijs.nl de prijzen van die game op. Meer wordt er niet verstuurd: geen naam, geen Steam-account en geen andere pagina's.
+- Het haalt het nummer van de game uit het adres van de pagina en vraagt bij Gameprijs.nl de prijzen van die game op. In het zoekvenster van de extensie gaat ook mee wat je intypt. Meer wordt er niet verstuurd: geen naam, geen Steam-account en geen andere pagina's.
 - De links gaan naar Gameprijs.nl. Daar staan geen advertenties en geen affiliatelinks.
 - Een prijs met ± is geschat uit onze eigen [kassatests](https://gameprijs.nl/kassatest). Controleer de eindprijs bij de winkel.
 - Kent Gameprijs.nl een game niet, of is hij gratis, dan zie je niets extra's.
@@ -38,6 +41,6 @@ node proef.mjs
 
 De proef opent echte pagina's op Steam en kijkt of de prijzen verschijnen.
 
-`node maak-extensie.mjs` maakt `extensie/steam.js` opnieuw uit het script en pakt de extensie in. `node proef-extensie.mjs` laadt de extensie in Chromium en probeert beide onderdelen.
+`node maak-extensie.mjs` maakt `extensie/steam.js` opnieuw uit het script en maakt in `uit/` twee pakketten: één voor Edge en Chrome en één voor Firefox. `node proef-extensie.mjs` laadt de extensie in Chromium en probeert beide onderdelen, `node proef-firefox.mjs` doet dat met het pakket voor Firefox.
 
 MIT-licentie. Gameprijs.nl is een site van Linktool B.V. en hoort niet bij Valve of Steam.
