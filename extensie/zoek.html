@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Gameprijs</title>
+<link rel="stylesheet" href="zoek.css">
+</head>
+<body>
+<header><img src="beeld/48.png" alt="" width="28" height="28"><h1>Wat kost jouw game echt?</h1></header>
+<form role="search">
+  <label for="naam">Naam van een game</label>
+  <div class="veld"><input id="naam" type="search" autocomplete="off" maxlength="100" placeholder="elden ring ps5"><button type="submit">Zoek</button></div>
+</form>
+<p id="melding" role="status"></p>
+<ul id="lijst"></ul>
+<section id="gratis" hidden><h2>Vandaag gratis</h2><ul></ul></section>
+<footer><a href="https://gameprijs.nl/">gameprijs.nl</a></footer>
+<script src="zoek.js"></script>
+</body>
+</html>

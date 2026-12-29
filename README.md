@@ -12,6 +12,10 @@ Bij keyshops staat vaak een lage prijs en komen er bij het afrekenen kosten bij.
 2. Open [gameprijs-op-steam.user.js](https://github.com/Hatseflatsh/gameprijs-steam/raw/main/gameprijs-op-steam.user.js) en kies *Installeren*.
 3. Open een game op [store.steampowered.com](https://store.steampowered.com/). De prijzen staan boven de koopknop.
 
+## Als extensie
+
+In de map `extensie` staat hetzelfde als browserextensie voor Chrome, Edge en Firefox, met een zoekvenster voor alle games erbij. Zelf proberen: open `chrome://extensions`, zet de ontwikkelaarsmodus aan, kies *Uitgepakte extensie laden* en wijs de map `extensie` aan.
+
 ## Wat het script doet en niet doet
 
 - Het haalt het nummer van de game uit het adres van de pagina en vraagt bij Gameprijs.nl de prijzen van die game op. Meer wordt er niet verstuurd: geen naam, geen Steam-account en geen andere pagina's.
@@ -33,5 +37,7 @@ node proef.mjs
 ```
 
 De proef opent echte pagina's op Steam en kijkt of de prijzen verschijnen.
+
+`node maak-extensie.mjs` maakt `extensie/steam.js` opnieuw uit het script en pakt de extensie in. `node proef-extensie.mjs` laadt de extensie in Chromium en probeert beide onderdelen.
 
 MIT-licentie. Gameprijs.nl is een site van Linktool B.V. en hoort niet bij Valve of Steam.
