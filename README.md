@@ -2,6 +2,10 @@
 
 Open een productpagina bij Steam, bol, Coolblue, MediaMarkt, Amazon, Nedgame, PlayStation, Nintendo, Eneba, Kinguin, G2A, Instant Gaming of Loaded. De balk toont een Nederlandse kassaprijs, ook op Belgische of andere toegestane winkelsites. De zoekknop werkt op alle tabbladen. Als de prijs is geschat staat er ±. Controleer altijd de regio, activering en uiteindelijke winkelprijs.
 
+## In de winkels
+
+[Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/epncmjklliebgbnnfdclklnbfndnjbkm): versie 1.0.0 sinds 29 december 2026. Die werkt op Steam en heeft het zoekvenster. De nieuwere versie in deze map staat nog niet in een winkel.
+
 ## Wanneer verschijnt de balk?
 
 Op Steam gebruiken we het appnummer. Bij de overige winkels zoeken we alleen met een herkenbare game en platform op een productpagina. Alleen één exacte titel- en platformmatch komt in aanmerking. We slaan bundels, onduidelijke edities en gratis games over. We kiezen het laagste kassabedrag onder aanbiedingen met bevestigde voorraad en standaardeditie. Bij een gelijke prijs gaat een exact bedrag voor een schatting en vervolgens krijgt iDEAL of Wero de voorkeur. De balk noemt de betaalmethode als die bekend is. Bij Xbox controleren we de gevraagde generatie op de game én de activering. Een aanbod zonder bevestigde generatie vervalt bij een specifieke vraag naar Xbox One of Xbox Series. Een prijsverschil vereist dezelfde editie en activering in de API.
