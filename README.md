@@ -4,7 +4,7 @@ Open een productpagina bij Steam, bol, Coolblue, MediaMarkt, Amazon, Nedgame, Pl
 
 ## In de winkels
 
-[Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/epncmjklliebgbnnfdclklnbfndnjbkm): versie 1.0.0 sinds 29 december 2026. Die werkt op Steam en heeft het zoekvenster. De nieuwere versie in deze map staat nog niet in een winkel.
+[Firefox](https://addons.mozilla.org/nl/firefox/addon/gameprijs/) sinds 1 januari 2027 en [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/epncmjklliebgbnnfdclklnbfndnjbkm) sinds 29 december 2026, allebei versie 1.0.0. Die werkt op Steam en heeft het zoekvenster. De nieuwere versie in deze map staat nog niet in een winkel.
 
 ## Wanneer verschijnt de balk?
 
@@ -18,7 +18,7 @@ Het pakket leest lokaal productinformatie op de vermelde winkelhosts. Het stuurt
 
 ## Lokale controle en packaging
 
-Gebruik Node.js 22+, zip en unzip. Bouw met `node maak-extensie.mjs`. Pak het juiste bestand uit `uit/` uit in een lege map en laad die bij de extensies van je browser. Voor Firefox kan dat als tijdelijke add-on via `about:debugging#/runtime/this-firefox`. Voor Safari is de ZIP invoer voor Apples converter en ondertekening. De bestanden zijn ongetekend. Er is niets bij een winkel ingediend.
+Gebruik Node.js 22+, zip en unzip. Bouw met `node maak-extensie.mjs`. Pak het juiste bestand uit `uit/` uit in een lege map en laad die bij de extensies van je browser. Voor Firefox kan dat als tijdelijke add-on via `about:debugging#/runtime/this-firefox`. Voor Safari is de ZIP invoer voor Apples converter en ondertekening. De bestanden zijn ongetekend en deze nieuwe versie is nog niet bij een winkel ingediend.
 
 ```sh
 npm install --no-save playwright web-ext
